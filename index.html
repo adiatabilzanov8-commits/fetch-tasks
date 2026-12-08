@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fetch API Тапсырмалары</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 900px;
+      margin: 20px auto;
+      padding: 0 15px;
+      background-color: #f4f6f9;
+      color: #333;
+    }
+    section {
+      background: #fff;
+      padding: 20px;
+      margin-bottom: 25px;
+      border-radius: 8px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    h2 {
+      margin-top: 0;
+      color: #2c3e50;
+      border-bottom: 2px solid #eee;
+      padding-bottom: 8px;
+    }
+    input, button, select {
+      padding: 8px 12px;
+      margin: 5px 5px 10px 0;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+    button {
+      background-color: #3498db;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #2980b9;
+    }
+    .loading {
+      color: #e67e22;
+      font-weight: bold;
+    }
+    .error {
+      color: #e74c3c;
+      font-weight: bold;
+    }
+    .card {
+      border: 1px solid #e1e4e8;
+      padding: 12px;
+      margin-bottom: 10px;
+      border-radius: 6px;
+      background: #fafafa;
+    }
+    .card h4 {
+      margin: 0 0 6px 0;
+    }
+    .stats {
+      background: #eef2f7;
+      padding: 10px;
+      border-radius: 5px;
+      margin-bottom: 10px;
+      font-weight: bold;
+    }
+    .completed {
+      text-decoration: line-through;
+      color: #27ae60;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1-ТАПСЫРМА -->
+  <section>
+    <h2>1-тапсырма. Пайдаланушыларды жүктеу</h2>
+    <button id="loadUsersBtn">Пайдаланушыларды жүктеу</button>
+    <div id="usersStatus"></div>
+    <div id="usersContainer"></div>
+  </section>
+
+  <!-- 2-ТАПСЫРМА -->
+  <section>
+    <h2>2-тапсырма. Жарияланымдар тізімі</h2>
+    <input type="text" id="postSearchInput" placeholder="Тақырып бойынша іздеу...">
+    <div id="postsStatus"></div>
+    <div id="postsContainer"></div>
+  </section>
+
+  <!-- 3-ТАПСЫРМА -->
+  <section>
+    <h2>3-тапсырма. ID бойынша деректерді алу</h2>
+    <input type="number" id="userIdInput" placeholder="Пайдаланушы ID (мысалы: 1)" min="1">
+    <button id="searchUserBtn">Пайдаланушыны іздеу</button>
+    <div id="singleUserStatus"></div>
+    <div id="singleUserContainer"></div>
+  </section>
+
+  <!-- 4-ТАПСЫРМА -->
+  <section>
+    <h2>4-тапсырма. Серверге деректер жіберу (POST)</h2>
+    <form id="createPostForm">
+      <input type="text" id="postTitleInput" placeholder="Тақырып" required>
+      <input type="text" id="postBodyInput" placeholder="Сипаттама" required>
+      <button type="submit">Қосу</button>
+    </form>
+    <div id="createPostStatus"></div>
+    <div id="newPostContainer"></div>
+  </section>
+
+  <!-- 5-ТАПСЫРМА -->
+  <section>
+    <h2>5-тапсырма. Шағын жоба — Task Manager</h2>
+    <div>
+      <input type="text" id="todoSearchInput" placeholder="Тапсырма атауы бойынша іздеу...">
+      <button class="filter-btn" data-filter="all">Барлығы</button>
+      <button class="filter-btn" data-filter="completed">Орындалған</button>
+      <button class="filter-btn" data-filter="uncompleted">Орындалмаған</button>
+    </div>
+    <div id="todoStats" class="stats">Барлығы: 0 | Орындалған: 0 | Орындалмаған: 0</div>
+    <div id="todosStatus"></div>
+    <div id="todosContainer"></div>
+  </section>
+
+  <script>
+    // ==========================================
+    // 1-ТАПСЫРМА: Пайдаланушыларды жүктеу
+    // ==========================================
+    const loadUsersBtn = document.getElementById('loadUsersBtn');
+    const usersStatus = document.getElementById('usersStatus');
+    const usersContainer = document.getElementById('usersContainer');
+
+    loadUsersBtn.addEventListener('click', async () => {
+      usersStatus.innerHTML = '<p class="loading">Жүктелуде...</p>';
+      usersContainer.innerHTML = '';
+
+      try {
+        const response = await fetch('https://typicode.com');
+        if (!response.ok) throw new Error(HTTP қатесі: ${response.status});
+        
+        const users = await response.json();
+        usersStatus.innerHTML = '';
+
+        users.forEach(user => {
+          const div = document.createElement('div');
+          div.className = 'card';
+          div.innerHTML = `
+            <h4>${user.name}</h4>
+            <p><strong>Email:</strong> ${user.email}</p>
+            <p><strong>Телефон:</strong> ${user.phone}</p>
+            <p><strong>Қала:</strong> ${user.address.city}</p>
+          `;
+          usersContainer.appendChild(div);
+        });
+      } catch (error) {
+        usersStatus.innerHTML = <p class="error">Қате орын алды: ${error.message}</p>;
+      }
+    });
+
+    // ==========================================
+    // 2-ТАПСЫРМА: Жарияланымдар тізімі және іздеу
+    // ==========================================
+    const postSearchInput = document.getElementById('postSearchInput');
+    const postsStatus = document.getElementById('postsStatus');
+    const postsContainer = document.getElementById('postsContainer');
+    let allPosts = [];
+
+    async function fetchPosts() {
+      postsStatus.innerHTML = '<p class="loading">Жүктелуде...</p>';
+      try {
+        const response = await fetch('https://typicode.com');
+        if (!response.ok) throw new Error(HTTP қатесі: ${response.status});
+
+        allPosts = await response.json();
+        postsStatus.innerHTML = '';
+        renderPosts(allPosts.slice(0, 10));
+      } catch (error) {
+        postsStatus.innerHTML = <p class="error">Қате: ${error.message}</p>;
+      }
+    }
+
+    function renderPosts(posts) {
+      postsContainer.innerHTML = '';
+      if (posts.length === 0) {
+        postsContainer.innerHTML = '<p>Ештеңе табылмады.</p>';
+        return;
+      }
+      posts.forEach(post => {
+        const div = document.createElement('div');
+        div.className = 'card';
+        div.innerHTML = `
+          <h4>${post.title}</h4>
+          <p>${post.body}</p>
+        `;
+        postsContainer.appendChild(div);
+      });
+    }
+
+    postSearchInput.addEventListener('input', (e) => {
+      const query = e.target.value.toLowerCase();
+      const filtered = allPosts.filter(post => post.title.toLowerCase().includes(query));
+      renderPosts(filtered);
+    });
+
+    fetchPosts();
+
+    // ==========================================
+    // 3-ТАПСЫРМА: ID бойынша деректерді алу
+    // ==========================================
+    const userIdInput = document.getElementById('userIdInput');
+    const searchUserBtn = document.getElementById('searchUserBtn');
+    const singleUserStatus = document.getElementById('singleUserStatus');
+    const singleUserContainer = document.getElementById('singleUserContainer');
+
+    searchUserBtn.addEventListener('click', async () => {
+      const id = userIdInput.value.trim();
+      if (!id) {
+        singleUserStatus.innerHTML = '<p class="error">ID нөмірін енгізіңіз!</p>';
+        return;
+      }
+
+      singleUserStatus.innerHTML = '<p class="loading">Жүктелуде...</p>';
+      singleUserContainer.innerHTML = '';
+
+      try {
+        const response = await fetch(https://typicode.com{id});
+        if (response.status === 404) {
+          throw new Error('Пайдаланушы табылмады!');
+        }
+        if (!response.ok) {
+          throw new Error(HTTP қатесі: ${response.status});
+        }
+
+        const user = await response.json();
+        singleUserStatus.innerHTML = '';
+        singleUserContainer.innerHTML = `
+          <div class="card">
+            <h4>${user.name} (@${user.username})</h4>
+            <p><strong>Email:</strong> ${user.email}</p>
+            <p><strong>Қала:</strong> ${user.address.city}</p>
+            <p><strong>Компания:</strong> ${user.company.name}</p>
+          </div>
+        `;
+      } catch (error) {
+        singleUserStatus.innerHTML = <p class="error">${error.message}</p>;
+      }
+    });
+
+    // ==========================================
+    // 4-ТАПСЫРМА: Серверге деректер жіберу (POST)
+    // ==========================================
+    const createPostForm = document.getElementById('createPostForm');
+    const createPostStatus = document.getElementById('createPostStatus');
+    const newPostContainer = document.getElementById('newPostContainer');
+
+    createPostForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = document.getElementById('postTitleInput').value;
+      const body = document.getElementById('postBodyInput').value;
+
+      createPostStatus.innerHTML = '<p class="loading">Жүктелуде...</p>';
+
+      try {
+        const response = await fetch('https://typicode.com', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json; charset=UTF-8',
+          },
+          body: JSON.stringify({
+            title: title,
+            body: body,
+            userId: 1
+          })
+        });
+
+        if (!response.ok) throw new Error(HTTP қатесі: ${response.status});
+
+        const createdPost = await response.json();
+        createPostStatus.innerHTML = '<p style="color: green;">Жарияланым сәтті қосылды!</p>';
+        
+        const div = document.createElement('div');
+        div.className = 'card';
+        div.innerHTML = `
+          <h4>${createdPost.title} (ID: ${createdPost.id})</h4>
+          <p>${createdPost.body}</p>
+        `;
+        newPostContainer.prepend(div);
+        createPostForm.reset();
+      } catch (error) {
+        createPostStatus.innerHTML = <p class="error">Қате: ${error.message}</p>;
+      }
+    });
+
+    // ==========================================
+    // 5-ТАПСЫРМА: Шағын жоба — Task Manager
+    // ==========================================
+    const todosStatus = document.getElementById('todosStatus');
+    const todosContainer = document.getElementById('todosContainer');
